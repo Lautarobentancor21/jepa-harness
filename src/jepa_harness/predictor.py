@@ -47,6 +47,9 @@ class JEPAWorldModel(nn.Module):
             nhead=heads,
             dim_feedforward=2 * hidden,
             batch_first=True,
+            # Deterministic planning requires no dropout: in train mode the
+            # default 0.1 dropout makes two identical forward passes diverge.
+            dropout=0.0,
         )
         self.predictor = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)
 
@@ -111,5 +114,6 @@ class JEPAWorldModel(nn.Module):
     @torch.no_grad()
     def goal_embedding(self, state_emb: torch.Tensor) -> torch.Tensor:
         """Latent-space embedding of a goal state, comparable with predictions."""
-        goal, _ = self._adapt(state_emb, self.target_state_adapter)
-        return goal.squeeze(1)
+        goal, single = self._adapt(state_emb, self.target_state_adapter)
+        goal = goal.squeeze(1)
+        return goal[0] if single else goal

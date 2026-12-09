@@ -135,6 +135,17 @@ class HybridGridWorld:
     def is_free(self, pos: Position) -> bool:
         return pos not in self._state.obstacles  # type: ignore[union-attr]
 
+    def goal_observation(self) -> HybridObservation:
+        """Observation as if the agent stood on the goal (used for goal embeddings)."""
+        if self._state is None:
+            raise RuntimeError("call reset() before goal_observation()")
+        return HybridObservation(
+            agent_pos=self._state.goal_pos,
+            goal_pos=self._state.goal_pos,
+            obstacles=self._state.obstacles,
+            text="",
+        )
+
     def _in_bounds(self, pos: Position) -> bool:
         return 0 <= pos[0] < self.width and 0 <= pos[1] < self.height
 
