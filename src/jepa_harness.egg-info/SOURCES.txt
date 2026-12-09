@@ -1,0 +1,8 @@
+README.md
+pyproject.toml
+src/jepa_harness/__init__.py
+src/jepa_harness.egg-info/PKG-INFO
+src/jepa_harness.egg-info/SOURCES.txt
+src/jepa_harness.egg-info/dependency_links.txt
+src/jepa_harness.egg-info/top_level.txt
+tests/test_package.py

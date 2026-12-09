@@ -1,0 +1,65 @@
+# Hybrid JEPA Harness (Gemma 4)
+
+Objective: build a hybrid (text + vision) JEPA-based agent harness using Gemma 4 as
+multimodal encoder, a lightweight latent predictor, and goal-similarity planning.
+
+- Branch: `feature/jepa-hybrid-harness`
+- Delivery strategy: `ask-on-risk` (default)
+- Test runner: `pytest` (dev runs on Windows laptop w/o CUDA; GPU runs on RTX 3090 24GB)
+
+## Specs
+
+S1. User request (verbatim): "quiero empezar a armarlo. hibrido" — a hybrid harness
+    combining text and visual observations, based on the previously verified research
+    material (Gemma 4, JEPA papers, Gemma4-Visual-Agent pattern). Assumption (user
+    confirmed): "hibrido" = the agent handles both text state and image/frame
+    observations in a shared latent space.
+
+S2. Hardware (verbatim): "tengo una rtx 3090 de 24gb" — training and heavy inference
+    run on a remote machine with an RTX 3090 (24GB VRAM) reached by SSH. Development
+    happens locally on a Windows laptop with Intel Iris Xe (no NVIDIA GPU). Constraint:
+    everything testable without CUDA must run locally (mock/tiny models); the 3090 runs
+    encoder inference and JEPA training.
+
+S3. Architecture constraints from verified research:
+    - Gemma 4 E4B quantized (8-bit) as multimodal state encoder (text + image), Apache 2.0.
+    - Separate frozen action encoder (Agentic-JEPA: shared encoder collapses).
+    - Lightweight transformer predictor: [state_emb; action_emb] -> predicted next-state emb.
+    - EMA target encoder / regularization to prevent representation collapse.
+    - Planning: k=1, cosine similarity between predicted outcome and goal embedding.
+    - Known limits to design around: 0% OOD success in Agentic-JEPA; k-step lookahead
+      degrades (100% -> 40% at k=3) from compounding error.
+
+S4. Acceptance: an end-to-end demo where the agent observes hybrid episodes
+    (text + image), plans actions via the latent world model, and the run is
+    reproducible from this document.
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit |
+|----|-------|-------|--------|--------|
+| T1 | S1 | inline | in_progress | - |
+| T2 | S1,S2 | inline | pending | - |
+| T3 | S1,S2 | inline | pending | - |
+| T4 | S1 | inline | pending | - |
+| T5 | S1 | inline | pending | - |
+| T6 | S1,S4 | inline | pending | - |
+
+Task descriptions:
+- T1: repository skeleton — package layout, requirements, pytest config, README.
+- T2: encoder module — Gemma 4 E4B embedding extraction (text + image) with a
+      mock-encoder interface so all unit tests run locally without CUDA.
+- T3: JEPA predictor — small transformer predictor, EMA target, self-supervised
+      training loop over (state, action) -> next-state embeddings.
+- T4: hybrid environment — episode generator with text + image observations and
+      trajectory collection.
+- T5: planner — k=1 goal-similarity action selection + evaluation metrics
+      (success rate, planning efficiency).
+- T6: demo + documentation — end-to-end run script and README walkthrough.
+
+## Log
+
+L1. 2026-12-09 — User original request (verbatim): "investiga todo lo que te pase ,
+    links info todo, para luego poder armar ese harness JEPA" then "quiero empezar a
+    armarlo. hibrido" then "tengo una rtx 3090 de 24gb". Investigation was completed
+    and saved (memory id 143). Feature document created; implementation authorized.
