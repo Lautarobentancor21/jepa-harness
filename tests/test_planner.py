@@ -203,3 +203,29 @@ class TestIntegratedPlanningLoop:
         assert 0.0 <= metrics.success_rate <= 1.0
         assert metrics.mean_steps >= 0
         assert 0.0 <= metrics.planning_efficiency <= 1.0
+
+    def test_decisions_are_logged(self, trained_setup, tmp_path):
+        from jepa_harness.evaluation import evaluate_policy
+        from jepa_harness.planner import LatentPlanner
+        from jepa_harness.session_log import SessionLog
+
+        env, model, state_encoder, action_encoder = trained_setup
+        planner = LatentPlanner(model, action_encoder)
+        log_path = tmp_path / "session.jsonl"
+        evaluate_policy(
+            model=model,
+            planner=planner,
+            env=env,
+            state_encoder=state_encoder,
+            goal_from_state=lambda s: s.goal_pos,
+            num_episodes=2,
+            max_steps=50,
+            session_log=SessionLog(log_path),
+        )
+        entries = list(SessionLog(log_path).read())
+        assert len(entries) >= 4
+        for entry in entries:
+            assert entry["chosen"] in entry["candidates"]
+            assert set(entry["candidates"]) == set(entry["scores"])
+        # Replayable: the trajectory derives from the log alone.
+        assert entries[0]["step"] == 0

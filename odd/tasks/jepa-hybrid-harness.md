@@ -44,6 +44,9 @@ S4. Acceptance: an end-to-end demo where the agent observes hybrid episodes
 | T4 | S1 | inline | done | ffe6f3a |
 | T5 | S1 | inline | done | 3e2c61f |
 | T6 | S1,S4 | inline | done | 7e05844 |
+| T7 | S1 | inline | in_progress | - |
+| T8 | S1 | inline | pending | - |
+| T9 | S1 | inline | pending | - |
 
 Task descriptions:
 - T1: repository skeleton — package layout, requirements, pytest config, README.
@@ -56,6 +59,13 @@ Task descriptions:
 - T5: planner — k=1 goal-similarity action selection + evaluation metrics
       (success rate, planning efficiency).
 - T6: demo + documentation — end-to-end run script and README walkthrough.
+- T7: session log — append-only JSONL log of every planner decision
+      (observation, candidates, scores, chosen action) with replay, adapted
+      from the DeepSeek Harness principle "model-visible means logged".
+- T8: capability seams doc — formalize the Encoder as a capability seam
+      (Service Definition / Service Provider / Consumer), dsh-style.
+- T9: benchmark — benchmarks/ runner measuring success rate, steps and
+      planning efficiency across seeds and grid sizes, with BENCHMARK.md.
 
 ## Log
 
@@ -67,3 +77,7 @@ L2. 2026-12-09 — CPU-side milestone complete: T1-T6 all done (39 tests passing
     Demo reports success_rate 1.00, planning_efficiency 1.00, with prediction
     scores rising monotonically toward the goal (0.946 -> 0.999). Next phase:
     run the real Gemma 4 E4B encoder on the RTX 3090 (SSH host not yet provided).
+L3. 2026-12-09 — User request (verbatim): "robale esa parte" — adopt the three
+    DeepSeek Harness practices identified in the comparison: durable decision
+    log, capability-seam documentation, and a separate benchmark document.
+    Added tasks T7-T9.

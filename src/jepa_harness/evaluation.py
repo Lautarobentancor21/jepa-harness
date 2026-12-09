@@ -71,11 +71,18 @@ def evaluate_policy(
     num_episodes: int,
     max_steps: int,
     candidate_actions: Tuple[Action, ...] = ("up", "down", "left", "right"),
+    session_log=None,
 ) -> Metrics:
-    """Roll out the planner for num_episodes and aggregate metrics."""
+    """Roll out the planner for num_episodes and aggregate metrics.
+
+    When ``session_log`` (a ``SessionLog``) is provided, every planner decision
+    is appended to it: "model-visible means logged" (adapted from the DeepSeek
+    Harness architecture).
+    """
     successes = 0
     steps_list: List[int] = []
     efficiencies: List[float] = []
+    decision_index = 0
     for _ in range(num_episodes):
         obs = env.reset()
         goal_pos = goal_from_state(obs)
@@ -85,9 +92,18 @@ def evaluate_policy(
         done = False
         while not done and steps < max_steps:
             state_emb = state_encoder.encode_text(obs.text)
-            action, _ = planner.plan_action(
+            action, scores = planner.plan_action(
                 state_emb, goal_emb, list(candidate_actions)
             )
+            if session_log is not None:
+                session_log.append_decision(
+                    step=decision_index,
+                    observation=obs.text,
+                    candidates=list(candidate_actions),
+                    scores={a: float(s) for a, s in scores.items()},
+                    chosen=action,
+                )
+                decision_index += 1
             obs, done = env.step(action)
             steps += 1
         if done:
