@@ -43,7 +43,7 @@ S4. Acceptance: an end-to-end demo where the agent observes hybrid episodes
 | T3 | S1,S2 | inline | done | 984969e |
 | T4 | S1 | inline | done | ffe6f3a |
 | T5 | S1 | inline | done | 3e2c61f |
-| T6 | S1,S4 | inline | done | (this commit) |
+| T6 | S1,S4 | inline | done | 7e05844 |
 
 Task descriptions:
 - T1: repository skeleton — package layout, requirements, pytest config, README.
@@ -63,3 +63,7 @@ L1. 2026-12-09 — User original request (verbatim): "investiga todo lo que te p
     links info todo, para luego poder armar ese harness JEPA" then "quiero empezar a
     armarlo. hibrido" then "tengo una rtx 3090 de 24gb". Investigation was completed
     and saved (memory id 143). Feature document created; implementation authorized.
+L2. 2026-12-09 — CPU-side milestone complete: T1-T6 all done (39 tests passing).
+    Demo reports success_rate 1.00, planning_efficiency 1.00, with prediction
+    scores rising monotonically toward the goal (0.946 -> 0.999). Next phase:
+    run the real Gemma 4 E4B encoder on the RTX 3090 (SSH host not yet provided).
