@@ -40,7 +40,7 @@ S4. Acceptance: an end-to-end demo where the agent observes hybrid episodes
 |----|-------|-------|--------|--------|
 | T1 | S1 | inline | done | eb8ee7b, 8328e0c |
 | T2 | S1,S2 | inline | done | - |
-| T3 | S1,S2 | inline | pending | - |
+| T3 | S1,S2 | inline | done | 984969e |
 | T4 | S1 | inline | pending | - |
 | T5 | S1 | inline | pending | - |
 | T6 | S1,S4 | inline | pending | - |
