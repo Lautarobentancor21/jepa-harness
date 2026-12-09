@@ -38,7 +38,7 @@ S4. Acceptance: an end-to-end demo where the agent observes hybrid episodes
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1 | inline | in_progress | - |
+| T1 | S1 | inline | done | eb8ee7b, 8328e0c |
 | T2 | S1,S2 | inline | pending | - |
 | T3 | S1,S2 | inline | pending | - |
 | T4 | S1 | inline | pending | - |
