@@ -45,8 +45,8 @@ S4. Acceptance: an end-to-end demo where the agent observes hybrid episodes
 | T5 | S1 | inline | done | 3e2c61f |
 | T6 | S1,S4 | inline | done | 7e05844 |
 | T7 | S1 | inline | done | fa36d07 |
-| T8 | S1 | inline | in_progress | - |
-| T9 | S1 | inline | pending | - |
+| T8 | S1 | inline | done | 060e79e |
+| T9 | S1 | inline | done | ec73f0d |
 
 Task descriptions:
 - T1: repository skeleton — package layout, requirements, pytest config, README.
@@ -81,3 +81,12 @@ L3. 2026-12-09 — User request (verbatim): "robale esa parte" — adopt the thr
     DeepSeek Harness practices identified in the comparison: durable decision
     log, capability-seam documentation, and a separate benchmark document.
     Added tasks T7-T9.
+L4. 2026-12-09 — T9 benchmark found two data-quality bugs and one design
+    boundary. Fixed: (1) greedy collection oscillated on reachable layouts
+    (grid 4 seed 2) — replaced with BFS paths; (2) collector recorded only
+    the policy's action per state, so the planner extrapolated unseen
+    (state, action) pairs — added peek_step + explore_all_actions.
+    Characterized (documented in BENCHMARK.md): k=1 goal-similarity planning
+    fails on layouts requiring detours — one-step similarity prefers states
+    that look like the goal over states that progress toward it. Future work:
+    value-guided planning, H-JEPA hierarchy, real Gemma 4 embeddings.
