@@ -1,5 +1,0 @@
-Metadata-Version: 2.4
-Name: jepa-harness
-Version: 0.1.0
-Summary: Hybrid (text + vision) JEPA agent harness on Gemma 4
-Requires-Python: >=3.10
