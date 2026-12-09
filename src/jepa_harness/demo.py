@@ -19,15 +19,13 @@ from typing import List, Optional, Tuple
 
 import torch
 
-from .envs import ACTIONS, HybridGridWorld, TrajectoryCollector
+from .envs import ACTIONS, HybridGridWorld
 from .evaluation import Metrics, evaluate_policy
 from .planner import LatentPlanner
-from .predictor import JEPAWorldModel
+from .training import collect_training_batch, train_world_model
 
 TRAIN_SEEDS = range(12)
 TRAIN_STEPS = 800
-LEARNING_RATE = 2e-3
-TARGET_MOMENTUM = 0.996
 
 
 def run_demo(
@@ -45,31 +43,16 @@ def run_demo(
 
     # 1. Collect transitions from diverse layouts.
     envs = [HybridGridWorld(width=5, height=5, seed=s) for s in TRAIN_SEEDS]
-    merged: list = []
-    for env in envs:
-        collector = TrajectoryCollector(env)
-        collector.run_episode(max_steps=40)
-        merged.extend(collector.transitions)
     train_env = envs[seed % len(envs)]
 
     state_encoder = StructuredPositionEncoder()
     action_encoder = MockEncoder(dim=32, salt="action")
-    merged_collector = TrajectoryCollector(train_env)
-    merged_collector.transitions = merged
-    states, actions, next_states = merged_collector.to_training_batch(
-        state_encoder, action_encoder
+    states, actions, next_states = collect_training_batch(
+        envs, state_encoder, action_encoder
     )
 
     # 2. Train the world model (self-supervised JEPA objective).
-    torch.manual_seed(0)
-    model = JEPAWorldModel(dim=32, hidden=64, num_layers=2)
-    optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
-    for _ in range(TRAIN_STEPS):
-        optimizer.zero_grad()
-        loss = model.loss(states, actions, next_states)
-        loss.backward()
-        model.update_target(momentum=TARGET_MOMENTUM)
-        optimizer.step()
+    model = train_world_model(states, actions, next_states, steps=TRAIN_STEPS)
 
     # 3. Evaluate the planner.
     planner = LatentPlanner(model, action_encoder)

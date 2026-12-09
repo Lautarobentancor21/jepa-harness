@@ -104,6 +104,58 @@ class TestTrajectoryCollector:
         for i in range(len(collector.transitions) - 1):
             assert collector.transitions[i][2] is collector.transitions[i + 1][0]
 
+    def test_peek_step_does_not_mutate_env(self, env):
+        env.reset()
+        before = env.render_image().tobytes()
+        peeked, _ = env.peek_step("down")
+        assert env.render_image().tobytes() == before
+        real, real_done = env.step("down")
+        assert peeked.text == real.text
+        assert peeked.agent_pos == real.agent_pos
+
+    def test_peek_step_rejects_invalid_action(self, env):
+        env.reset()
+        with pytest.raises(ValueError):
+            env.peek_step("jump")
+
+    def test_full_dynamics_records_all_actions(self, env):
+        """explore_all_actions: every visited state records all 4 actions,
+        including blocked ones (state -> same state)."""
+        from jepa_harness.envs import ACTIONS
+
+        from jepa_harness.envs import TrajectoryCollector
+
+        collector = TrajectoryCollector(env)
+        collector.run_episode(max_steps=10, explore_all_actions=True)
+        by_state: dict = {}
+        for state, action, next_state in collector.transitions:
+            by_state.setdefault(state.text, {})[action] = next_state
+        for state_text, actions_seen in by_state.items():
+            assert set(actions_seen) == set(ACTIONS)
+        blocked = [
+            (s, a, n)
+            for s, a, n in collector.transitions
+            if s.agent_pos == n.agent_pos and n.text != ""
+        ]
+        assert blocked, "no blocked transitions recorded"
+
+    def test_collector_reaches_goal_on_every_reachable_layout(self):
+        """BFS-based collection: reachable layouts always finish (no greedy loops)."""
+        from jepa_harness.envs import HybridGridWorld, TrajectoryCollector
+        from jepa_harness.evaluation import shortest_path_length
+
+        for grid in (4, 5, 6):
+            for seed in range(10):
+                env = HybridGridWorld(width=grid, height=grid, seed=seed)
+                obs = env.reset()
+                optimal = shortest_path_length(env, obs.agent_pos, obs.goal_pos)
+                if optimal <= 0:
+                    continue  # unreachable layout: nothing to assert
+                collector = TrajectoryCollector(env)
+                assert collector.run_episode(max_steps=40), (
+                    f"grid {grid} seed {seed} reachable but collector never finished"
+                )
+
     def test_to_training_batch_uses_mock_encoder(self, env):
         from jepa_harness.encoder import MockEncoder
         from jepa_harness.envs import TrajectoryCollector

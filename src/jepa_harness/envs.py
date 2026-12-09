@@ -11,6 +11,7 @@ See odd/tasks/jepa-hybrid-harness.md (T4, S1).
 from __future__ import annotations
 
 import random
+from collections import deque
 from dataclasses import dataclass
 from typing import List, Optional, Protocol, Tuple
 
@@ -107,30 +108,71 @@ class HybridGridWorld:
         done = self._state.agent_pos == self._state.goal_pos
         return self._state, done
 
-    def action_toward_goal(self) -> Action:
-        """Greedy action reducing Manhattan distance to the goal."""
-        assert self._state is not None
+    def peek_step(self, action: Action) -> Tuple[HybridObservation, bool]:
+        """What would ``step(action)`` return, without mutating the env.
+
+        Exists so the collector can record every action's outcome from a
+        state (including blocked moves), not just the policy's choice: a
+        planner that scores unseen (state, action) pairs is extrapolating.
+        """
+        if self._state is None:
+            raise RuntimeError("call reset() before peek_step()")
+        if action not in DELTAS:
+            raise ValueError(
+                f"invalid action {action!r}; expected one of {', '.join(ACTIONS)}"
+            )
+        dx, dy = DELTAS[action]
         x, y = self._state.agent_pos
-        gx, gy = self._state.goal_pos
-        candidates: List[Action] = []
-        if gx > x:
-            candidates.append("right")
-        if gx < x:
-            candidates.append("left")
-        if gy > y:
-            candidates.append("down")
-        if gy < y:
-            candidates.append("up")
-        for action in candidates:
-            target = (x + DELTAS[action][0], y + DELTAS[action][1])
-            if self._in_bounds(target) and self.is_free(target):
-                return action
-        # Blocked: fall back to any legal move.
-        for action in ACTIONS:
-            target = (x + DELTAS[action][0], y + DELTAS[action][1])
-            if self._in_bounds(target) and self.is_free(target):
-                return action
-        return "up"
+        target = (x + dx, y + dy)
+        nxt = target if self._in_bounds(target) and self.is_free(target) else self._state.agent_pos
+        obs = HybridObservation(
+            agent_pos=nxt,
+            goal_pos=self._state.goal_pos,
+            obstacles=self._state.obstacles,
+            text="",
+        )
+        return obs, nxt == obs.goal_pos
+
+    def action_toward_goal(self) -> Action:
+        """First action along a BFS shortest path to the goal.
+
+        Greedy Manhattan descent can oscillate around obstacles and never
+        reach a reachable goal (found by the benchmark); BFS cannot.
+        """
+        assert self._state is not None
+        start = self._state.agent_pos
+        goal = self._state.goal_pos
+        if start == goal:
+            return "up"
+        parents: dict = {start: None}
+        queue = deque([start])
+        while queue:
+            cell = queue.popleft()
+            if cell == goal:
+                break
+            for action in ACTIONS:
+                dx, dy = DELTAS[action]
+                nxt = (cell[0] + dx, cell[1] + dy)
+                if (
+                    self._in_bounds(nxt)
+                    and self.is_free(nxt)
+                    and nxt not in parents
+                ):
+                    parents[nxt] = (cell, action)
+                    queue.append(nxt)
+        if goal not in parents:
+            # Unreachable goal: fall back to any legal move.
+            x, y = start
+            for action in ACTIONS:
+                nxt = (x + DELTAS[action][0], y + DELTAS[action][1])
+                if self._in_bounds(nxt) and self.is_free(nxt):
+                    return action
+            return "up"
+        # Walk the parent chain back from goal to the first step from start.
+        node = goal
+        while parents[node][0] != start:
+            node = parents[node][0]
+        return parents[node][1]
 
     def is_free(self, pos: Position) -> bool:
         return pos not in self._state.obstacles  # type: ignore[union-attr]
@@ -183,13 +225,27 @@ class TrajectoryCollector:
         self.env = env
         self.transitions: List[Tuple[HybridObservation, Action, HybridObservation]] = []
 
-    def run_episode(self, max_steps: int = 50) -> bool:
+    def run_episode(self, max_steps: int = 50, explore_all_actions: bool = False) -> bool:
+        """Roll one episode, appending (state, action, next_state) transitions.
+
+        With ``explore_all_actions``, every visited state also records the
+        outcome of *all* actions via ``peek_step`` (blocked moves included),
+        so the world model learns the full local dynamics instead of only the
+        policy's chosen transitions.
+        """
         state = self.env.reset()
         for _ in range(max_steps):
+            if explore_all_actions:
+                for action in ACTIONS:
+                    peeked, _ = self.env.peek_step(action)  # type: ignore[attr-defined]
+                    self.transitions.append((state, action, peeked))
             action = self.env.action_toward_goal()  # type: ignore[attr-defined]
-            next_state, done = self.env.step(action)
-            self.transitions.append((state, action, next_state))
-            state = next_state
+            if explore_all_actions:
+                state, done = self.env.step(action)  # type: ignore[attr-defined]
+            else:
+                next_state, done = self.env.step(action)  # type: ignore[attr-defined]
+                self.transitions.append((state, action, next_state))
+                state = next_state
             if done:
                 return True
         return False
